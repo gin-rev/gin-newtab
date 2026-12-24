@@ -1,4 +1,4 @@
-// Погода, ближайшие события и настройки.
+// Погода и ближайшие события.
 const MINUTE = 60_000;
 const DAYS_AHEAD = 7;
 const MAX_EVENTS = 6;
@@ -15,35 +15,47 @@ const lastRun = {};
 
 // Показывает сохранённые данные сразу, а устаревшие обновляет в фоне.
 // Пустой id значит, что блок не настроен: прячем его.
+// Возвращает, чем кончилось: off, fresh, updated, failed или stale.
 async function refresh({ cacheKey, id, maxAge, fetchData, show, section, problem }) {
   const run = (lastRun[cacheKey] ?? 0) + 1;
   lastRun[cacheKey] = run;
   const isStale = () => lastRun[cacheKey] !== run; // уже начато более новое обновление
   section.hidden = !id;
-  if (!id) return section.replaceChildren();
+  if (!id) {
+    section.replaceChildren();
+    return "off";
+  }
 
   const cached = await browserApi.load(cacheKey);
-  if (isStale()) return;
+  if (isStale()) return "stale";
   const usable = cached?.id === id ? cached : null;
   if (usable) show(usable.data);
-  if (usable && Date.now() - usable.time < maxAge) return;
+  if (usable && Date.now() - usable.time < maxAge) return "fresh";
   try {
     const data = await fetchData();
     const saved = await store.saveCache(cacheKey, id, data);
-    if (saved && !isStale()) show(data);
+    if (!saved || isStale()) return "stale";
+    show(data);
+    return "updated";
   } catch (error) {
-    if (isStale()) return;
+    if (isStale()) return "stale";
     console.warn(problem, error);
     if (!usable) section.replaceChildren(el("p", "problem", problem));
     else section.append(el("p", "problem", strings.outdated));
+    return "failed";
   }
 }
 
-async function getJson(url) {
-  const response = await fetch(url);
-  if (!response.ok) throw new Error(`HTTP ${response.status}`);
-  return response.json();
+// kind объясняет причину сбоя: offline, denied, server, notCalendar.
+const failure = (kind, message = kind) => Object.assign(new Error(message), { kind });
+
+async function request(url, options) {
+  const response = await fetch(url, options).catch(() => { throw failure("offline"); });
+  if (!response.ok) throw failure(response.status < 500 ? "denied" : "server", `HTTP ${response.status}`);
+  return response;
 }
+
+const getJson = async (url) => (await request(url)).json();
 
 // Погода: open-meteo.com, ключ не нужен
 function weatherText(code) {
@@ -64,12 +76,20 @@ const degrees = (value) => {
   return `${rounded > 0 ? "+" : rounded < 0 ? "−" : ""}${Math.abs(rounded)}°`;
 };
 
-async function findCity(name) {
+async function findCities(name) {
   const url = new URL("https://geocoding-api.open-meteo.com/v1/search");
-  url.search = new URLSearchParams({ name, count: "1", language: strings.locale });
-  const place = (await getJson(url)).results?.[0];
-  return place && { name: place.name, country: place.country, latitude: place.latitude, longitude: place.longitude };
+  url.search = new URLSearchParams({ name, count: "5", language: strings.locale });
+  return ((await getJson(url)).results ?? []).map((place) => ({
+    name: place.name,
+    region: place.admin1 ?? "",
+    country: place.country ?? "",
+    latitude: place.latitude,
+    longitude: place.longitude,
+  }));
 }
+
+// «Париж, Иль-де-Франс, Франция», без пустых и повторов
+const placeLabel = ({ name, region, country }) => [...new Set([name, region, country])].filter(Boolean).join(", ");
 
 function fetchWeather(place) {
   const url = new URL("https://api.open-meteo.com/v1/forecast");
@@ -106,10 +126,10 @@ function startOfDay(time, shift = 0) {
 }
 
 async function fetchCalendar(url) {
-  const response = await fetch(url, { credentials: "omit" });
-  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  const text = await (await request(url, { credentials: "omit" })).text();
+  if (!text.includes("BEGIN:VCALENDAR")) throw failure("notCalendar");
   const today = startOfDay(Date.now());
-  return calendarParser.parse(await response.text(), today, startOfDay(today, DAYS_AHEAD));
+  return calendarParser.parse(text, today, startOfDay(today, DAYS_AHEAD));
 }
 
 function showAgenda(events) {
@@ -141,14 +161,15 @@ function showAgenda(events) {
   }));
 }
 
-async function updateWidgets() {
+// force: загрузить заново, даже если сохранённые данные свежие.
+async function updateWidgets({ force = false } = {}) {
   const { settings, secrets } = await store.load();
   const { place } = settings.weather;
-  await Promise.all([
+  const [weather, calendar] = await Promise.all([
     refresh({
       cacheKey: "weatherCache",
       id: settingsSchema.placeId(place),
-      maxAge: 20 * MINUTE,
+      maxAge: force ? 0 : 20 * MINUTE,
       fetchData: () => fetchWeather(place),
       show: (data) => showWeather(place, data),
       section: $("weather"),
@@ -157,51 +178,15 @@ async function updateWidgets() {
     refresh({
       cacheKey: "calendarCache",
       id: secrets.calendarId,
-      maxAge: 10 * MINUTE,
+      maxAge: force ? 0 : 10 * MINUTE,
       fetchData: () => fetchCalendar(secrets.calendarUrl),
       show: showAgenda,
       section: $("agenda"),
       problem: strings.calendarFailed,
     }),
   ]);
+  return { weather, calendar };
 }
-
-// Настройки
-$("open-settings").addEventListener("click", async () => {
-  const { settings, secrets } = await store.load();
-  $("city").value = settings.weather.place?.name ?? "";
-  $("calendar-url").value = secrets.calendarUrl;
-  $("settings-error").hidden = true;
-  $("settings").showModal();
-});
-$("cancel-settings").addEventListener("click", () => $("settings").close());
-
-$("settings-form").addEventListener("submit", async (event) => {
-  event.preventDefault();
-  const fail = (text) => {
-    $("settings-error").textContent = text;
-    $("settings-error").hidden = false;
-  };
-  $("settings-error").hidden = true;
-  const city = $("city").value.trim();
-  const calendarUrl = $("calendar-url").value.trim();
-  if (calendarUrl && !settingsSchema.isCalendarUrl(calendarUrl)) return fail(strings.calendarUrlWrong);
-  $("save-settings").disabled = true;
-  try {
-    const saved = (await store.load()).settings.weather.place;
-    let place = null;
-    if (city) place = city === saved?.name ? saved : await findCity(city);
-    if (city && !place) return fail(strings.cityNotFound);
-    await store.update((settings) => { settings.weather.place = place; });
-    await store.setCalendar(calendarUrl);
-    $("settings").close();
-  } catch (error) {
-    console.warn(error);
-    fail(strings.saveFailed);
-  } finally {
-    $("save-settings").disabled = false;
-  }
-});
 
 // Настройки изменились в этой или в другой вкладке. Несколько записей подряд обновляют страницу один раз.
 let changeTimer;

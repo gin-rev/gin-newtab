@@ -107,25 +107,83 @@ main { display: flex; flex-direction: column; align-items: center; margin: auto;
 #open-settings:hover { color: var(--gold); }
 #open-settings svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; }
 #settings {
-  width: min(460px, calc(100vw - 24px));
-  padding: 24px;
-  border: 1px solid var(--muted);
-  border-radius: 2px;
+  position: fixed;
+  inset: 0 0 0 auto;
+  width: 360px;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-left: 1px solid var(--hover);
   background: var(--tile);
   color: var(--gold);
 }
-#settings::backdrop { background: rgb(0 0 0 / .6); }
-#settings h2 { margin: 0 0 20px; font-size: 18px; font-weight: 400; }
-#settings label { display: block; margin-bottom: 6px; }
-#settings input { width: 100%; margin-bottom: 18px; padding: 9px 10px; border: 1px solid var(--muted); border-radius: 2px; background: var(--bg); }
+#settings[open] { display: flex; flex-direction: column; }
+#settings header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 14px 14px 20px;
+  border-bottom: 1px solid var(--hover);
+}
+#settings h2 { margin: 0; font-size: 18px; font-weight: 400; }
+#close-settings { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; background: none; color: var(--muted); cursor: pointer; }
+#close-settings:hover { color: var(--gold); }
+#close-settings svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; }
+.sections { flex: 1; overflow-y: auto; overscroll-behavior: contain; scrollbar-color: var(--muted) transparent; }
+.sections details { border-bottom: 1px solid var(--hover); }
+.sections summary {
+  display: flex; align-items: center; gap: 12px;
+  padding: 14px 20px;
+  list-style: none; cursor: pointer;
+}
+.sections summary:hover { background: var(--hover); }
+.sections summary:focus-visible { outline-offset: -2px; }
+.sections summary::after {
+  content: ""; flex: none; width: 6px; height: 6px;
+  border: solid var(--muted); border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg);
+}
+.sections details[open] > summary::after { transform: rotate(45deg); }
+.sections summary small { flex: 1; min-width: 0; overflow: hidden; text-align: right; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--muted); }
+.sections summary span:only-child { flex: 1; }
+.section { padding: 6px 20px 22px; }
+.section p { margin: 0 0 12px; }
+.section h3 { margin: 24px 0 10px; padding-top: 18px; border-top: 1px solid var(--hover); font-size: 13px; font-weight: 400; }
+.section .help { font-size: 12px; color: var(--muted); }
+.section a { color: var(--gold); text-underline-offset: 3px; }
+.section .note { margin: 12px 0 0; color: var(--muted); }
+.section .note:empty { margin: 0; }
+.section .note.error { color: #ff8a70; }
+.section .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+.section .row span { min-width: 0; overflow-wrap: anywhere; }
+.section dl { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; margin: 0 0 14px; }
+.section dt { color: var(--muted); }
+.section dd { margin: 0; text-align: right; }
+.field { position: relative; margin-bottom: 12px; }
+.field label { display: block; margin-bottom: 6px; }
+.field input { width: 100%; padding: 9px 10px; border: 1px solid var(--muted); border-radius: 2px; background: var(--bg); }
+.field input::placeholder { color: var(--muted); }
 /* Скрываем адрес без type="password", иначе Chrome предложит его сохранить. */
 #calendar-url { -webkit-text-security: disc; }
-#settings input::placeholder { color: var(--muted); }
-#settings p { margin: -8px 0 18px; color: var(--muted); }
-#settings #settings-error { color: #ff8a70; }
-.actions { display: flex; justify-content: flex-end; gap: 10px; }
-.actions button { padding: 8px 16px; border: 1px solid var(--muted); border-radius: 2px; background: none; cursor: pointer; }
-.actions button:hover { background: var(--hover); }
-.actions [type="submit"] { border-color: var(--gold); background: var(--gold); color: var(--tile); }
-.actions [type="submit"]:hover { background: #dcba32; }
-.actions button:disabled { opacity: .6; cursor: default; }
+#city-list { margin: 4px 0 0; padding: 4px; border: 1px solid var(--muted); border-radius: 2px; background: var(--bg); list-style: none; }
+#city-list li { padding: 7px 8px; border-radius: 2px; cursor: pointer; }
+#city-list li:hover, #city-list [aria-selected="true"] { background: var(--hover); }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.section button { flex: none; padding: 8px 14px; border: 1px solid var(--muted); border-radius: 2px; background: none; cursor: pointer; }
+.section button:hover { background: var(--hover); }
+.section [type="submit"] { border-color: var(--gold); background: var(--gold); color: var(--tile); }
+.section [type="submit"]:hover { background: #dcba32; }
+.section button:disabled { opacity: .6; cursor: default; }
+
+/* Открытая панель сдвигает бургер, повторный клик по нему закрывает её.
+   На широком окне страница сужается, чтобы панель ничего не закрывала. */
+body:has(#settings[open]) #open-settings { right: 368px; }
+@media (min-width: 1100px) { body:has(#settings[open]) { padding-right: 370px; } }
+@media (max-width: 719px) {
+  #settings { width: 100%; border-left: 0; }
+  body:has(#settings[open]) #open-settings { visibility: hidden; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #settings { transition: transform .18s ease-out; }
+  @starting-style { #settings[open] { transform: translateX(100%); } }
+}
