@@ -11,6 +11,7 @@
   <script src="settings.js" defer></script>
   <script src="newtab.js" defer></script>
   <script src="widgets.js" defer></script>
+  <script src="panel.js" defer></script>
 </head>
 <body>
   <nav id="bookmarks" data-label="bookmarksBar"></nav>
@@ -30,19 +31,72 @@
   </button>
 
   <dialog id="settings" aria-labelledby="settings-title">
-    <form id="settings-form">
+    <header>
       <h2 id="settings-title" data-text="settings"></h2>
-      <label for="city" data-text="city"></label>
-      <input id="city" type="text" autocomplete="off" data-placeholder="cityPlaceholder">
-      <label for="calendar-url" data-text="calendarUrl"></label>
-      <input id="calendar-url" type="text" autocomplete="off" spellcheck="false" aria-describedby="calendar-help">
-      <p id="calendar-help" data-text="calendarHelp"></p>
-      <p id="settings-error" role="alert" hidden></p>
-      <div class="actions">
-        <button id="cancel-settings" type="button" data-text="cancel"></button>
-        <button id="save-settings" type="submit" data-text="save"></button>
-      </div>
-    </form>
+      <button id="close-settings" type="button" data-label="close" data-title="close">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>
+      </button>
+    </header>
+
+    <div class="sections">
+      <details id="section-weather" name="settings">
+        <summary><span data-text="weather"></span><small id="weather-summary"></small></summary>
+        <div class="section">
+          <div id="city-current" class="row">
+            <span id="city-name"></span>
+            <button id="remove-city" type="button" data-text="cityRemove"></button>
+          </div>
+          <div class="field">
+            <label id="city-label" for="city"></label>
+            <input id="city" type="text" role="combobox" autocomplete="off" spellcheck="false" aria-expanded="false" aria-controls="city-list" aria-autocomplete="list" aria-describedby="city-note" data-placeholder="cityPlaceholder">
+            <ul id="city-list" role="listbox" aria-labelledby="city-label" hidden></ul>
+          </div>
+          <p id="city-note" class="note" role="status"></p>
+        </div>
+      </details>
+
+      <details id="section-calendar" name="settings">
+        <summary><span data-text="calendarSection"></span><small id="calendar-summary"></small></summary>
+        <div class="section">
+          <div id="calendar-connected">
+            <p><span data-text="updated"></span> <span id="calendar-updated"></span></p>
+            <div class="actions">
+              <button id="calendar-replace" type="button" data-text="calendarReplace"></button>
+              <button id="calendar-disconnect" type="button" data-text="calendarDisconnect"></button>
+            </div>
+          </div>
+          <form id="calendar-form" novalidate>
+            <div class="field">
+              <label for="calendar-url" data-text="calendarUrl"></label>
+              <input id="calendar-url" type="text" autocomplete="off" spellcheck="false" aria-describedby="calendar-help calendar-note">
+            </div>
+            <p id="calendar-help" class="help" data-text="calendarHelp"></p>
+            <div class="actions">
+              <button id="calendar-connect" type="submit" data-text="calendarConnect"></button>
+              <button id="calendar-cancel" type="button" data-text="cancel"></button>
+            </div>
+          </form>
+          <p id="calendar-note" class="note" role="status"></p>
+        </div>
+      </details>
+
+      <details id="section-service" name="settings">
+        <summary><span data-text="service"></span></summary>
+        <div class="section">
+          <p data-text="lastUpdate"></p>
+          <dl>
+            <dt data-text="weather"></dt><dd id="weather-updated"></dd>
+            <dt data-text="calendarSection"></dt><dd id="calendar-updated-too"></dd>
+          </dl>
+          <div class="actions"><button id="refresh-now" type="button" data-text="refreshNow"></button></div>
+          <p id="refresh-note" class="note" role="status"></p>
+          <h3 data-text="about"></h3>
+          <p><span data-text="extensionName"></span> <span id="version"></span></p>
+          <p class="help" data-text="privacy"></p>
+          <p class="help"><span data-text="weatherSource"></span> <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></p>
+        </div>
+      </details>
+    </div>
   </dialog>
 </body>
 </html>

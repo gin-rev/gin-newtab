@@ -20,7 +20,8 @@
 | `extension/newtab.html` | Разметка страницы |
 | `extension/newtab.css` | Внешний вид. Цвета собраны в начале файла |
 | `extension/newtab.js` | Часы и закладки |
-| `extension/widgets.js` | Погода, список событий, окно настроек |
+| `extension/widgets.js` | Погода и список событий |
+| `extension/panel.js` | Панель настроек справа |
 | `extension/settings.js` | Схема настроек, их проверка, хранение и перенос со старой версии |
 | `extension/strings.js` | Все тексты интерфейса |
 | `extension/calendar.js` | Разбор календаря iCal и повторяющихся событий |

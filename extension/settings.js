@@ -35,11 +35,12 @@ const settingsSchema = (() => {
     (typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value) ? value.toLowerCase() : fallback);
 
   function normalizePlace(value) {
-    const { name, country, latitude, longitude } = object(value);
+    const { name, region, country, latitude, longitude } = object(value);
+    const text = (part) => (typeof part === "string" ? part : "");
     if (typeof name !== "string" || !name.trim()) return null;
     if (!Number.isFinite(latitude) || Math.abs(latitude) > 90) return null;
     if (!Number.isFinite(longitude) || Math.abs(longitude) > 180) return null;
-    return { name, country: typeof country === "string" ? country : "", latitude, longitude };
+    return { name, region: text(region), country: text(country), latitude, longitude };
   }
 
   function normalizeLayout(value) {
@@ -146,11 +147,14 @@ function createSettingsStore(api, lock) {
       return next;
     }),
 
+    // Возвращает calendarId, к которому привязывается кеш событий.
     setCalendar: (calendarUrl) => lock(async () => {
       const { secrets } = await read();
-      if (calendarUrl === secrets.calendarUrl) return;
-      await api.save("secrets", newSecrets(calendarUrl));
+      if (calendarUrl === secrets.calendarUrl) return secrets.calendarId;
+      const next = newSecrets(calendarUrl);
+      await api.save("secrets", next);
       await api.remove("calendarCache");
+      return next.calendarId;
     }),
 
     // Ответ сети мог опоздать. Если город или календарь уже другие, не сохраняем и возвращаем false.

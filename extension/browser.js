@@ -38,6 +38,7 @@ const browserApi = {
     url.searchParams.set("size", "32");
     return url.href;
   },
+  version: () => (inExtension ? chrome.runtime.getManifest().version : strings.demo),
   // Обычная ссылка не может открыть chrome:// и file://, а расширение может.
   open(url, newTab) {
     if (!inExtension) return console.log("Открыть:", url);

@@ -4,8 +4,8 @@ const assert = require("node:assert");
 const { settingsSchema: schema, createSettingsStore } = require("../extension/settings.js");
 
 const DEFAULTS = schema.normalize(undefined);
-const BERLIN = { name: "Берлин", country: "Германия", latitude: 52.52, longitude: 13.41 };
-const PARIS = { name: "Париж", country: "Франция", latitude: 48.85, longitude: 2.35 };
+const BERLIN = { name: "Берлин", region: "", country: "Германия", latitude: 52.52, longitude: 13.41 };
+const PARIS = { name: "Париж", region: "Иль-де-Франс", country: "Франция", latitude: 48.85, longitude: 2.35 };
 const URL_A = "https://calendar.google.com/calendar/ical/a/private-1/basic.ics";
 const URL_B = "https://calendar.google.com/calendar/ical/b/private-2/basic.ics";
 
@@ -65,6 +65,7 @@ test("город с неверными координатами отбрасыв
   assert.equal(place({ ...BERLIN, latitude: 91 }), null);
   assert.equal(place({ ...BERLIN, longitude: "13" }), null);
   assert.equal(place({ ...BERLIN, name: " " }), null);
+  assert.equal(place({ ...BERLIN, region: undefined }).region, ""); // так сохраняла версия 0.3
 });
 test("адрес календаря", () => {
   assert.equal(schema.isCalendarUrl(URL_A), true);
@@ -122,8 +123,8 @@ test("опоздавшая погода не сохраняется", async () =
 });
 test("отключённый календарь не возвращается в кеш", async () => {
   const { data, store } = setup();
-  await store.setCalendar(URL_A);
-  const { calendarId } = (await store.load()).secrets;
+  const calendarId = await store.setCalendar(URL_A);
+  assert.equal((await store.load()).secrets.calendarId, calendarId);
   await store.saveCache("calendarCache", calendarId, []);
   assert.equal(JSON.stringify(data.calendarCache).includes("private"), false);
   await store.setCalendar(URL_A); // тот же адрес: кеш остаётся
