@@ -49,28 +49,27 @@ function openPanel() {
   (sections.find((section) => section.id === last) ?? sections[0]).open = true;
   replacingCalendar = false;
   for (const id of ["city-note", "calendar-note", "refresh-note"]) showNote(id, "");
-  document.body.classList.add("panel-open");
-  $("open-settings").hidden = true;
   panel.show();
+  $("open-settings").setAttribute("aria-expanded", "true");
   $("close-settings").focus();
   renderPanel();
 }
 
-function closePanel() {
-  panel.close();
-  document.body.classList.remove("panel-open");
+// Панель может закрыть и сам браузер, поэтому всё нужное делаем по событию close,
+// а вид страницы и бургера зависит в CSS только от самой панели.
+panel.addEventListener("close", () => {
   resetCitySearch();
   $("calendar-url").value = "";
-  $("open-settings").hidden = false;
+  $("open-settings").setAttribute("aria-expanded", "false");
   $("open-settings").focus();
-}
+});
 
-$("open-settings").addEventListener("click", openPanel);
-$("close-settings").addEventListener("click", closePanel);
+$("open-settings").addEventListener("click", () => (panel.open ? panel.close() : openPanel()));
+$("close-settings").addEventListener("click", () => panel.close());
 document.addEventListener("keydown", (event) => {
   if (event.key !== "Escape" || event.defaultPrevented || !panel.open) return;
   if (document.querySelector(".folder:popover-open")) return; // сначала закроется папка
-  closePanel();
+  panel.close();
 });
 for (const section of panel.querySelectorAll("details")) {
   section.addEventListener("toggle", () => {

@@ -175,9 +175,14 @@ main { display: flex; flex-direction: column; align-items: center; margin: auto;
 .section [type="submit"]:hover { background: #dcba32; }
 .section button:disabled { opacity: .6; cursor: default; }
 
-/* На широком окне страница сужается, чтобы панель ничего не закрывала. */
-@media (min-width: 1100px) { .panel-open { padding-right: 370px; } }
-@media (max-width: 719px) { #settings { width: 100%; border-left: 0; } }
+/* Открытая панель сдвигает бургер, повторный клик по нему закрывает её.
+   На широком окне страница сужается, чтобы панель ничего не закрывала. */
+body:has(#settings[open]) #open-settings { right: 368px; }
+@media (min-width: 1100px) { body:has(#settings[open]) { padding-right: 370px; } }
+@media (max-width: 719px) {
+  #settings { width: 100%; border-left: 0; }
+  body:has(#settings[open]) #open-settings { visibility: hidden; }
+}
 @media (prefers-reduced-motion: no-preference) {
   #settings { transition: transform .18s ease-out; }
   @starting-style { #settings[open] { transform: translateX(100%); } }
