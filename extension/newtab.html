@@ -14,12 +14,16 @@
   <script src="panel.js" defer></script>
 </head>
 <body>
-  <nav id="bookmarks" data-label="bookmarksBar"></nav>
-  <p id="message" role="status" hidden></p>
+  <div id="bookmarks-block">
+    <nav id="bookmarks" data-label="bookmarksBar"></nav>
+    <p id="message" role="status" hidden></p>
+  </div>
 
   <main>
-    <time id="clock"></time>
-    <p id="date"></p>
+    <div id="clock-block">
+      <time id="clock"><span id="time"></span><small id="day-half"></small></time>
+      <p id="date"></p>
+    </div>
     <div id="widgets">
       <section id="weather" data-label="weather" hidden></section>
       <section id="agenda" data-label="agenda" hidden></section>
@@ -39,6 +43,57 @@
     </header>
 
     <div class="sections">
+      <details id="section-blocks" name="settings">
+        <summary><span data-text="blocks"></span></summary>
+        <div class="section">
+          <label class="switch"><span data-text="bookmarks"></span><input type="checkbox" role="switch" data-block="bookmarks"></label>
+          <label class="switch"><span data-text="clock"></span><input type="checkbox" role="switch" data-block="clock"></label>
+          <label class="switch"><span><span data-text="weather"></span><small id="weather-hint" data-text="weatherHint"></small></span><input type="checkbox" role="switch" data-block="weather"></label>
+          <label class="switch"><span><span data-text="calendarSection"></span><small id="calendar-hint" data-text="calendarHint"></small></span><input type="checkbox" role="switch" data-block="agenda"></label>
+          <p class="note" role="status"></p>
+        </div>
+      </details>
+
+      <details id="section-bookmarks" name="settings">
+        <summary><span data-text="bookmarks"></span><small id="bookmarks-summary"></small></summary>
+        <div class="section">
+          <fieldset class="choice">
+            <legend data-text="bookmarkSize"></legend>
+            <label><input type="radio" name="bookmark-size" value="s" data-setting="bookmarks.size"><span>S</span></label>
+            <label><input type="radio" name="bookmark-size" value="m" data-setting="bookmarks.size"><span>M</span></label>
+            <label><input type="radio" name="bookmark-size" value="l" data-setting="bookmarks.size"><span>L</span></label>
+            <label><input type="radio" name="bookmark-size" value="xl" data-setting="bookmarks.size"><span>XL</span></label>
+          </fieldset>
+          <label class="slider"><span data-text="bookmarkWidth"></span><output></output><input type="range" min="100" max="320" step="10" data-setting="bookmarks.width"></label>
+          <label class="slider"><span data-text="bookmarkGap"></span><output></output><input type="range" min="2" max="30" step="1" data-setting="bookmarks.gap"></label>
+          <div class="actions"><button id="reset-bookmarks" type="button" data-text="resetSection"></button></div>
+          <p class="note" role="status"></p>
+        </div>
+      </details>
+
+      <details id="section-clock" name="settings">
+        <summary><span data-text="clock"></span><small id="clock-summary"></small></summary>
+        <div class="section">
+          <fieldset class="choice">
+            <legend data-text="clockHours"></legend>
+            <label><input type="radio" name="clock-hours" value="24" data-setting="clock.hours"><span data-text="hours24"></span></label>
+            <label><input type="radio" name="clock-hours" value="12" data-setting="clock.hours"><span data-text="hours12"></span></label>
+          </fieldset>
+          <label class="switch"><span data-text="clockSeconds"></span><input type="checkbox" role="switch" data-setting="clock.seconds"></label>
+          <label class="select"><span data-text="clockDate"></span>
+            <select id="clock-date" data-setting="clock.date">
+              <option value="slash"></option>
+              <option value="dot"></option>
+              <option value="long"></option>
+              <option value="iso"></option>
+              <option value="none" data-text="dateNone"></option>
+            </select>
+          </label>
+          <label class="switch"><span data-text="clockWeekday"></span><input id="clock-weekday" type="checkbox" role="switch" data-setting="clock.weekday"></label>
+          <p class="note" role="status"></p>
+        </div>
+      </details>
+
       <details id="section-weather" name="settings">
         <summary><span data-text="weather"></span><small id="weather-summary"></small></summary>
         <div class="section">

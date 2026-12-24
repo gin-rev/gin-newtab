@@ -1,16 +1,17 @@
 // Панель настроек справа.
 const panel = $("settings");
 
-const showNote = (id, text, isError = false) => {
-  $(id).textContent = text;
-  $(id).classList.toggle("error", isError);
+const setNote = (note, text, isError = false) => {
+  note.textContent = text;
+  note.classList.toggle("error", isError);
 };
+const showNote = (id, text, isError) => setNote($(id), text, isError);
 
 function updatedAt(time) {
   if (!time) return strings.neverUpdated;
   const isToday = startOfDay(time) === startOfDay(Date.now());
   return new Intl.DateTimeFormat(strings.locale, {
-    hour: "2-digit", minute: "2-digit", ...(isToday ? {} : { day: "numeric", month: "long" }),
+    ...timeOptions(), ...(isToday ? {} : { day: "numeric", month: "long" }),
   }).format(time);
 }
 
@@ -23,12 +24,19 @@ async function renderPanel() {
   const { place } = settings.weather;
   const connected = Boolean(secrets.calendarUrl);
 
-  $("weather-summary").textContent = place ? place.name : strings.cityMissing;
+  fillControls(settings);
+  const isOn = (block) => !settings.hidden.includes(block);
+  $("weather-hint").hidden = !isOn("weather") || Boolean(place);
+  $("calendar-hint").hidden = !isOn("agenda") || connected;
+  $("bookmarks-summary").textContent = isOn("bookmarks") ? "" : strings.off;
+  $("clock-summary").textContent = isOn("clock") ? "" : strings.off;
+
+  $("weather-summary").textContent = !isOn("weather") ? strings.off : place ? place.name : strings.cityMissing;
   $("city-current").hidden = !place;
   $("city-name").textContent = place ? placeLabel(place) : "";
   $("city-label").textContent = place ? strings.cityChange : strings.city;
 
-  $("calendar-summary").textContent = connected ? strings.connected : strings.notConnected;
+  $("calendar-summary").textContent = !isOn("agenda") ? strings.off : connected ? strings.connected : strings.notConnected;
   $("calendar-connected").hidden = !connected || replacingCalendar;
   $("calendar-form").hidden = connected && !replacingCalendar;
   $("calendar-cancel").hidden = !connected;
@@ -37,7 +45,7 @@ async function renderPanel() {
   for (const id of ["calendar-updated", "calendar-updated-too"]) {
     $(id).textContent = connected ? updatedAt(calendarCache?.time) : strings.notConnected;
   }
-  $("refresh-now").disabled = refreshing || (!place && !connected);
+  $("refresh-now").disabled = refreshing || !((place && isOn("weather")) || (connected && isOn("agenda")));
 }
 
 // Открытие и закрытие
@@ -48,7 +56,8 @@ function openPanel() {
   const sections = [...panel.querySelectorAll("details")];
   (sections.find((section) => section.id === last) ?? sections[0]).open = true;
   replacingCalendar = false;
-  for (const id of ["city-note", "calendar-note", "refresh-note"]) showNote(id, "");
+  for (const note of panel.querySelectorAll(".note")) setNote(note, "");
+  fillControls(view); // сразу, чтобы быстрый клик не попал в незаполненный переключатель
   panel.show();
   $("open-settings").setAttribute("aria-expanded", "true");
   $("close-settings").focus();
@@ -78,6 +87,80 @@ for (const section of panel.querySelectorAll("details")) {
 }
 browserApi.onDataChanged(() => {
   if (panel.open) renderPanel();
+});
+
+// Простые настройки. data-setting="clock.seconds" связывает поле с настройкой,
+// data-block="weather" включает и выключает блок.
+const readSetting = (settings, path) => path.split(".").reduce((part, key) => part[key], settings);
+function writeSetting(settings, path, value) {
+  const keys = path.split(".");
+  const last = keys.pop();
+  readSetting(settings, keys.join("."))[last] = value;
+}
+
+function fillControls(settings) {
+  for (const input of panel.querySelectorAll("[data-block]")) input.checked = !settings.hidden.includes(input.dataset.block);
+  for (const input of panel.querySelectorAll("[data-setting]")) {
+    const value = readSetting(settings, input.dataset.setting);
+    if (input.type === "checkbox") input.checked = value;
+    else if (input.type === "radio") input.checked = input.value === String(value);
+    else input.value = value;
+    if (input.type === "range") showSliderValue(input);
+  }
+  for (const option of $("clock-date").options) {
+    if (option.value !== "none") option.textContent = formatDate(new Date(), option.value);
+  }
+  $("clock-weekday").disabled = settings.clock.date === "none";
+}
+
+function showSliderValue(input) {
+  input.previousElementSibling.textContent = strings.pixels(input.value);
+}
+
+// Значение запоминаем сразу: запись идёт с задержкой, и поле за это время может перерисоваться.
+function changeFrom(input) {
+  const { block, setting } = input.dataset;
+  const { type, checked, value } = input;
+  if (setting) {
+    return (settings) => {
+      const isNumber = typeof readSetting(settings, setting) === "number";
+      writeSetting(settings, setting, type === "checkbox" ? checked : isNumber ? Number(value) : value);
+    };
+  }
+  return (settings) => {
+    settings.hidden = settings.hidden.filter((name) => name !== block);
+    if (!checked) settings.hidden.push(block);
+  };
+}
+
+async function saveChange(change, section) {
+  const note = section.querySelector(".note");
+  try {
+    await store.update(change);
+    setNote(note, "");
+  } catch (error) {
+    console.warn(error);
+    setNote(note, strings.saveFailed, true);
+    updateView();
+    renderPanel();
+  }
+}
+
+panel.addEventListener("change", (event) => {
+  const input = event.target;
+  if (input.dataset.setting || input.dataset.block) saveChange(changeFrom(input), input.closest(".section"));
+});
+// Пока ползунок двигают, страница меняется сразу, а запись происходит, когда его отпустят.
+panel.addEventListener("input", (event) => {
+  const input = event.target;
+  if (input.type !== "range") return;
+  showSliderValue(input);
+  const preview = structuredClone(view);
+  changeFrom(input)(preview);
+  applyView(preview);
+});
+$("reset-bookmarks").addEventListener("click", (event) => {
+  saveChange((settings) => { settings.bookmarks = null; }, event.target.closest(".section"));
 });
 
 // Погода: поиск города с подсказками

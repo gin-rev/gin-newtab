@@ -40,6 +40,27 @@ const strings = {
   saveFailed: "Не удалось сохранить. Попробуйте ещё раз.",
   offline: "Нет связи. Проверьте интернет и попробуйте ещё раз.",
 
+  blocks: "Блоки",
+  bookmarks: "Закладки",
+  clock: "Часы",
+  off: "выключено",
+  weatherHint: "укажите город в разделе «Погода»",
+  calendarHint: "подключите в разделе «Календарь»",
+
+  bookmarkSize: "Размер кнопок",
+  bookmarkWidth: "Ширина кнопки, не меньше",
+  bookmarkGap: "Расстояние между кнопками",
+  pixels: (value) => `${value} px`,
+  resetSection: "По умолчанию",
+
+  clockHours: "Формат времени",
+  hours24: "24 часа",
+  hours12: "12 часов",
+  clockSeconds: "Секунды",
+  clockDate: "Дата",
+  dateNone: "не показывать",
+  clockWeekday: "День недели",
+
   city: "Город",
   cityChange: "Сменить город",
   cityPlaceholder: "Начните вводить название",
