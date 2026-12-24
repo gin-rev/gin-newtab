@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-text="pageTitle">Новая вкладка</title>
+  <link rel="stylesheet" href="newtab.css">
+  <script src="strings.js" defer></script>
+  <script src="browser.js" defer></script>
+  <script src="calendar.js" defer></script>
+  <script src="settings.js" defer></script>
+  <script src="newtab.js" defer></script>
+  <script src="widgets.js" defer></script>
+</head>
+<body>
+  <nav id="bookmarks" data-label="bookmarksBar"></nav>
+  <p id="message" role="status" hidden></p>
+
+  <main>
+    <time id="clock"></time>
+    <p id="date"></p>
+    <div id="widgets">
+      <section id="weather" data-label="weather" hidden></section>
+      <section id="agenda" data-label="agenda" hidden></section>
+    </div>
+  </main>
+
+  <button id="open-settings" type="button" data-label="settings" data-title="settings">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+  </button>
+
+  <dialog id="settings" aria-labelledby="settings-title">
+    <form id="settings-form">
+      <h2 id="settings-title" data-text="settings"></h2>
+      <label for="city" data-text="city"></label>
+      <input id="city" type="text" autocomplete="off" data-placeholder="cityPlaceholder">
+      <label for="calendar-url" data-text="calendarUrl"></label>
+      <input id="calendar-url" type="text" autocomplete="off" spellcheck="false" aria-describedby="calendar-help">
+      <p id="calendar-help" data-text="calendarHelp"></p>
+      <p id="settings-error" role="alert" hidden></p>
+      <div class="actions">
+        <button id="cancel-settings" type="button" data-text="cancel"></button>
+        <button id="save-settings" type="submit" data-text="save"></button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

@@ -1,0 +1,10 @@
+{
+  "manifest_version": 3,
+  "name": "Gin New Tab",
+  "version": "0.3.0",
+  "description": "Своя страница новой вкладки: часы, закладки, погода, календарь.",
+  "minimum_chrome_version": "134",
+  "chrome_url_overrides": { "newtab": "newtab.html" },
+  "permissions": ["bookmarks", "favicon", "storage"],
+  "host_permissions": ["https://calendar.google.com/*"]
+}

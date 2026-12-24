@@ -1,0 +1,131 @@
+:root {
+  color-scheme: dark;
+  --bg: #202020;
+  --line: #1a1a1a;
+  --line-strong: #161616;
+  --tile: #141414;
+  --hover: #302b17;
+  --gold: #c9a820;
+  --muted: #94834a;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  margin: 0;
+  padding: 10px;
+  background-color: var(--bg);
+  background-image:
+    linear-gradient(var(--line-strong) 1px, transparent 1px),
+    linear-gradient(90deg, var(--line-strong) 1px, transparent 1px),
+    linear-gradient(var(--line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--line) 1px, transparent 1px);
+  background-size: 32px 32px, 32px 32px, 8px 8px, 8px 8px;
+  color: var(--gold);
+  font: 13px/1.4 "Roboto Mono", Consolas, monospace;
+}
+button, input { font: inherit; color: inherit; }
+:focus-visible { outline: 1px solid var(--gold); outline-offset: 2px; }
+
+/* Закладки */
+#bookmarks { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px 9px; }
+.item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  min-width: 0;
+  height: 22px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 2px;
+  background: var(--tile);
+  color: inherit;
+  font-size: 11px;
+  letter-spacing: .2em;
+  text-align: left;
+  text-decoration: none;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.item:hover, .item[aria-expanded="true"] { background: var(--hover); }
+.item img, .item svg { flex: none; width: 12px; height: 12px; }
+.item svg { fill: currentColor; }
+.item span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.folder {
+  position: fixed;
+  inset: auto;
+  width: 280px;
+  margin: 0;
+  padding: 4px;
+  overflow: auto;
+  border: 1px solid var(--hover);
+  border-radius: 2px;
+  background: var(--tile);
+  color: inherit;
+  scrollbar-color: var(--muted) transparent;
+}
+.folder .item { height: 28px; }
+.folder details > div { padding-left: 16px; }
+.folder summary { list-style: none; }
+.empty { margin: 8px; }
+#message, .empty { color: var(--muted); }
+
+/* Часы */
+main { display: flex; flex-direction: column; align-items: center; margin: auto; padding: 32px 0; width: 100%; }
+#clock, #date { text-shadow: 0 0 24px rgb(201 168 32 / .45); white-space: nowrap; }
+#clock { font-size: clamp(44px, 6vw, 96px); line-height: 1; letter-spacing: .08em; margin-right: -.08em; }
+#date { margin: 6px 0 0; font-size: clamp(20px, 2.3vw, 36px); line-height: 1.2; letter-spacing: .1em; }
+
+/* Погода и календарь */
+#widgets { display: flex; flex-wrap: wrap; justify-content: center; gap: 32px 56px; margin-top: 56px; max-width: 100%; }
+#weather { width: 260px; }
+#agenda { width: 400px; max-width: 100%; }
+#widgets h2 { margin: 0 0 8px; font-size: 13px; font-weight: 400; color: var(--muted); overflow-wrap: anywhere; }
+#widgets p { margin: 0; }
+.now { display: flex; align-items: baseline; gap: 12px; margin-bottom: 10px !important; }
+.now strong { font-size: 32px; font-weight: 400; line-height: 1; }
+.forecast { display: grid; grid-template-columns: auto 1fr auto; gap: 3px 14px; }
+.forecast span:nth-child(3n + 1), .when { color: var(--muted); }
+.forecast span:nth-child(3n) { text-align: right; white-space: nowrap; }
+#agenda ul { margin: 0 0 12px; padding: 0; list-style: none; }
+#agenda li { display: grid; grid-template-columns: 7.5em 1fr; gap: 10px; padding: 2px 0; }
+#agenda li > :last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#agenda a { color: inherit; text-underline-offset: 3px; }
+.current .when { color: var(--gold); }
+.problem { color: var(--muted); }
+
+/* Настройки */
+#open-settings {
+  position: fixed; right: 8px; bottom: 8px;
+  display: grid; place-items: center;
+  width: 32px; height: 32px; padding: 0;
+  border: 0; background: none; color: var(--muted); cursor: pointer;
+}
+#open-settings:hover { color: var(--gold); }
+#open-settings svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; }
+#settings {
+  width: min(460px, calc(100vw - 24px));
+  padding: 24px;
+  border: 1px solid var(--muted);
+  border-radius: 2px;
+  background: var(--tile);
+  color: var(--gold);
+}
+#settings::backdrop { background: rgb(0 0 0 / .6); }
+#settings h2 { margin: 0 0 20px; font-size: 18px; font-weight: 400; }
+#settings label { display: block; margin-bottom: 6px; }
+#settings input { width: 100%; margin-bottom: 18px; padding: 9px 10px; border: 1px solid var(--muted); border-radius: 2px; background: var(--bg); }
+/* Скрываем адрес без type="password", иначе Chrome предложит его сохранить. */
+#calendar-url { -webkit-text-security: disc; }
+#settings input::placeholder { color: var(--muted); }
+#settings p { margin: -8px 0 18px; color: var(--muted); }
+#settings #settings-error { color: #ff8a70; }
+.actions { display: flex; justify-content: flex-end; gap: 10px; }
+.actions button { padding: 8px 16px; border: 1px solid var(--muted); border-radius: 2px; background: none; cursor: pointer; }
+.actions button:hover { background: var(--hover); }
+.actions [type="submit"] { border-color: var(--gold); background: var(--gold); color: var(--tile); }
+.actions [type="submit"]:hover { background: #dcba32; }
+.actions button:disabled { opacity: .6; cursor: default; }
