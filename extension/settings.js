@@ -11,10 +11,11 @@ const settingsSchema = (() => {
     },
     hidden: [],
     clock: { seconds: true, hours: 24, date: "slash", weekday: false },
+    bookmarks: { size: "m", width: 160, gap: 10 },
     weather: { place: null },
     look: {
       theme: "gold", accent: "#c9a820", background: "#202020",
-      grid: true, font: "roboto-mono", clockSize: "m", bookmarkSize: "s",
+      grid: true, font: "roboto-mono", clockSize: "m",
     },
   };
   const OPTIONS = {
@@ -24,13 +25,17 @@ const settingsSchema = (() => {
     theme: ["gold", "graphite", "terminal", "light", "custom"],
     font: ["roboto-mono", "system-mono", "system-sans"],
     size: ["s", "m", "l"],
+    bookmarkSize: ["s", "m", "l", "xl"],
   };
+  const LIMITS = { width: [100, 320], gap: [2, 30] };
 
   const isObject = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
   const object = (value) => (isObject(value) ? value : {});
   const list = (value) => (Array.isArray(value) ? value : []);
   const oneOf = (options, value, fallback) => (options.includes(value) ? value : fallback);
   const flag = (value, fallback) => (typeof value === "boolean" ? value : fallback);
+  const within = ([min, max], value, fallback) =>
+    (Number.isFinite(value) ? Math.min(max, Math.max(min, Math.round(value))) : fallback);
   const color = (value, fallback) =>
     (typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value) ? value.toLowerCase() : fallback);
 
@@ -67,6 +72,7 @@ const settingsSchema = (() => {
   function normalize(value) {
     const source = object(value);
     const clock = object(source.clock);
+    const bookmarks = object(source.bookmarks);
     const look = object(source.look);
     return {
       version: VERSION,
@@ -78,6 +84,11 @@ const settingsSchema = (() => {
         date: oneOf(OPTIONS.date, clock.date, DEFAULTS.clock.date),
         weekday: flag(clock.weekday, DEFAULTS.clock.weekday),
       },
+      bookmarks: {
+        size: oneOf(OPTIONS.bookmarkSize, bookmarks.size, DEFAULTS.bookmarks.size),
+        width: within(LIMITS.width, bookmarks.width, DEFAULTS.bookmarks.width),
+        gap: within(LIMITS.gap, bookmarks.gap, DEFAULTS.bookmarks.gap),
+      },
       weather: { place: normalizePlace(object(source.weather).place) },
       look: {
         theme: oneOf(OPTIONS.theme, look.theme, DEFAULTS.look.theme),
@@ -86,7 +97,6 @@ const settingsSchema = (() => {
         grid: flag(look.grid, DEFAULTS.look.grid),
         font: oneOf(OPTIONS.font, look.font, DEFAULTS.look.font),
         clockSize: oneOf(OPTIONS.size, look.clockSize, DEFAULTS.look.clockSize),
-        bookmarkSize: oneOf(OPTIONS.size, look.bookmarkSize, DEFAULTS.look.bookmarkSize),
       },
     };
   }

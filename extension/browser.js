@@ -35,7 +35,7 @@ const browserApi = {
     if (!inExtension) return null;
     const url = new URL(chrome.runtime.getURL("/_favicon/"));
     url.searchParams.set("pageUrl", pageUrl);
-    url.searchParams.set("size", "32");
+    url.searchParams.set("size", "64");
     return url.href;
   },
   version: () => (inExtension ? chrome.runtime.getManifest().version : strings.demo),

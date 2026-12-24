@@ -50,6 +50,13 @@ test("плохие значения заменяются, хорошие и по
   assert.equal("extra" in result.look, false);
   assert.deepEqual(result.hidden, ["agenda"]);
 });
+test("кнопки закладок: числа держатся в пределах, старый мелкий размер не переносится", () => {
+  const bookmarks = (value) => schema.normalize({ bookmarks: value, look: { bookmarkSize: "s" } });
+  assert.deepEqual(bookmarks(undefined).bookmarks, { size: "m", width: 160, gap: 10 });
+  assert.deepEqual(bookmarks({ size: "xl", width: 9999, gap: -5 }).bookmarks, { size: "xl", width: 320, gap: 2 });
+  assert.deepEqual(bookmarks({ size: "огромный", width: "200", gap: NaN }).bookmarks, { size: "m", width: 160, gap: 10 });
+  assert.equal("bookmarkSize" in bookmarks(undefined).look, false);
+});
 test("раскладка: повторы и чужие блоки убираются, пропавшие возвращаются", () => {
   const { layout } = schema.normalize({ layout: {
     top: { align: "left", blocks: ["weather", "weather", "nope"] },

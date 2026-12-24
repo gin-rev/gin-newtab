@@ -30,20 +30,28 @@ button, input { font: inherit; color: inherit; }
 :focus-visible { outline: 1px solid var(--gold); outline-offset: 2px; }
 
 /* Закладки */
-#bookmarks { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px 9px; }
+#bookmarks {
+  --tile-height: 30px; --tile-font: 13px; --tile-icon: 16px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--tile-width, 160px)), 1fr));
+  gap: var(--tile-gap, 10px);
+}
+#bookmarks[data-size="s"] { --tile-height: 22px; --tile-font: 11px; --tile-icon: 12px; }
+#bookmarks[data-size="l"] { --tile-height: 38px; --tile-font: 15px; --tile-icon: 20px; }
+#bookmarks[data-size="xl"] { --tile-height: 48px; --tile-font: 18px; --tile-icon: 24px; }
 .item {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: .5em;
   width: 100%;
   min-width: 0;
-  height: 22px;
-  padding: 0 4px;
+  height: var(--tile-height);
+  padding: 0 .5em;
   border: 0;
   border-radius: 2px;
   background: var(--tile);
   color: inherit;
-  font-size: 11px;
+  font-size: var(--tile-font);
   letter-spacing: .2em;
   text-align: left;
   text-decoration: none;
@@ -51,13 +59,13 @@ button, input { font: inherit; color: inherit; }
   cursor: pointer;
 }
 .item:hover, .item[aria-expanded="true"] { background: var(--hover); }
-.item img, .item svg { flex: none; width: 12px; height: 12px; }
+.item img, .item svg { flex: none; width: var(--tile-icon); height: var(--tile-icon); }
 .item svg { fill: currentColor; }
 .item span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .folder {
   position: fixed;
   inset: auto;
-  width: 280px;
+  width: min(320px, calc(100vw - 16px));
   margin: 0;
   padding: 4px;
   overflow: auto;
@@ -67,7 +75,7 @@ button, input { font: inherit; color: inherit; }
   color: inherit;
   scrollbar-color: var(--muted) transparent;
 }
-.folder .item { height: 28px; }
+.folder .item { height: max(28px, var(--tile-height)); }
 .folder details > div { padding-left: 16px; }
 .folder summary { list-style: none; }
 .empty { margin: 8px; }
@@ -75,8 +83,12 @@ button, input { font: inherit; color: inherit; }
 
 /* Часы */
 main { display: flex; flex-direction: column; align-items: center; margin: auto; padding: 32px 0; width: 100%; }
-#clock, #date { text-shadow: 0 0 24px rgb(201 168 32 / .45); white-space: nowrap; }
-#clock { font-size: clamp(44px, 6vw, 96px); line-height: 1; letter-spacing: .08em; margin-right: -.08em; }
+#clock-block { max-width: 100%; text-align: center; }
+#clock { display: block; }
+#day-half { margin-left: .3em; font-size: .35em; letter-spacing: .05em; }
+#day-half:empty { display: none; }
+#clock, #date { text-shadow: 0 0 24px rgb(201 168 32 / .45); }
+#clock { white-space: nowrap; font-size: clamp(44px, 6vw, 96px); line-height: 1; letter-spacing: .08em; margin-right: -.08em; }
 #date { margin: 6px 0 0; font-size: clamp(20px, 2.3vw, 36px); line-height: 1.2; letter-spacing: .1em; }
 
 /* Погода и календарь */
@@ -91,7 +103,8 @@ main { display: flex; flex-direction: column; align-items: center; margin: auto;
 .forecast span:nth-child(3n + 1), .when { color: var(--muted); }
 .forecast span:nth-child(3n) { text-align: right; white-space: nowrap; }
 #agenda ul { margin: 0 0 12px; padding: 0; list-style: none; }
-#agenda li { display: grid; grid-template-columns: 7.5em 1fr; gap: 10px; padding: 2px 0; }
+#agenda li { display: grid; grid-template-columns: 12.5ch 1fr; gap: 10px; padding: 2px 0; }
+#agenda[data-hours="12"] li { grid-template-columns: 18ch 1fr; }
 #agenda li > :last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #agenda a { color: inherit; text-underline-offset: 3px; }
 .current .when { color: var(--gold); }
@@ -159,6 +172,35 @@ main { display: flex; flex-direction: column; align-items: center; margin: auto;
 .section dl { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; margin: 0 0 14px; }
 .section dt { color: var(--muted); }
 .section dd { margin: 0; text-align: right; }
+.section small { display: block; font-size: 12px; color: var(--muted); }
+.switch, .slider, .select { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; }
+.switch { cursor: pointer; }
+.switch input {
+  flex: none; appearance: none; position: relative;
+  width: 36px; height: 20px; margin: 0;
+  border: 1px solid var(--muted); border-radius: 10px;
+  background: var(--bg); cursor: pointer;
+}
+.switch input::before {
+  content: ""; position: absolute; top: 3px; left: 3px;
+  width: 12px; height: 12px; border-radius: 50%; background: var(--muted);
+}
+.switch input:checked { border-color: var(--gold); background: var(--hover); }
+.switch input:checked::before { left: 19px; background: var(--gold); }
+.switch input:disabled { opacity: .5; cursor: default; }
+.choice { display: flex; margin: 0 0 12px; padding: 0; border: 0; }
+.choice legend { margin-bottom: 6px; padding: 0; }
+.choice label { position: relative; flex: 1; margin-right: -1px; }
+.choice input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.choice span { display: block; padding: 7px 4px; border: 1px solid var(--muted); text-align: center; }
+.choice label:hover span { background: var(--hover); }
+.choice input:checked + span { border-color: var(--gold); background: var(--gold); color: var(--tile); }
+.choice input:focus-visible + span { outline: 1px solid var(--gold); outline-offset: 2px; }
+.slider { flex-wrap: wrap; }
+.slider output { color: var(--muted); }
+.slider input { flex: 0 0 100%; margin: 0; accent-color: var(--gold); cursor: pointer; }
+.select select { padding: 7px 8px; border: 1px solid var(--muted); border-radius: 2px; background: var(--bg); color: inherit; font: inherit; cursor: pointer; }
+.section .slider + .actions { margin-top: 12px; }
 .field { position: relative; margin-bottom: 12px; }
 .field label { display: block; margin-bottom: 6px; }
 .field input { width: 100%; padding: 9px 10px; border: 1px solid var(--muted); border-radius: 2px; background: var(--bg); }

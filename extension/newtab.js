@@ -6,13 +6,69 @@ document.head.append(Object.assign(document.createElement("link"), {
   href: "https://fonts.googleapis.com/css2?family=Roboto+Mono&display=swap",
 }));
 
+// Настройки вида. Хранилище отвечает с задержкой, поэтому их копия лежит в localStorage:
+// страница сразу открывается такой, какой была.
+const store = createSettingsStore(browserApi, browserApi.lock);
+const VIEW_COPY = "viewCopy";
+let view = settingsSchema.normalize(readViewCopy());
+
+function readViewCopy() {
+  try {
+    return JSON.parse(localStorage.getItem(VIEW_COPY));
+  } catch {
+    return null;
+  }
+}
+
+function applyView(settings) {
+  view = settings;
+  for (const block of ["bookmarks", "clock"]) $(`${block}-block`).hidden = view.hidden.includes(block);
+  const { size, width, gap } = view.bookmarks;
+  $("bookmarks").dataset.size = size;
+  $("bookmarks").style.setProperty("--tile-width", `${width}px`);
+  $("bookmarks").style.setProperty("--tile-gap", `${gap}px`);
+  drawClock();
+}
+
+async function updateView() {
+  const { settings } = await store.load();
+  applyView(settings);
+  const { hidden, clock, bookmarks } = settings;
+  localStorage.setItem(VIEW_COPY, JSON.stringify({ hidden, clock, bookmarks }));
+}
+
 // Часы
 const two = (number) => String(number).padStart(2, "0");
-function tick() {
+
+function formatDate(date, format) {
+  const [day, month, year] = [two(date.getDate()), two(date.getMonth() + 1), date.getFullYear()];
+  if (format === "dot") return `${day}.${month}.${year}`;
+  if (format === "iso") return `${year}-${month}-${day}`;
+  if (format === "long") {
+    return `${new Intl.DateTimeFormat(strings.locale, { day: "numeric", month: "long" }).format(date)} ${year}`;
+  }
+  return `${day}/${month}/${year}`;
+}
+
+// Часы и минуты для событий и подписей, в выбранном формате
+const timeOptions = () => (view.clock.hours === 12
+  ? { hour: "numeric", minute: "2-digit", hourCycle: "h12" }
+  : { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+
+function drawClock() {
   const now = new Date();
-  $("clock").textContent = [now.getHours(), now.getMinutes(), now.getSeconds()].map(two).join(":");
-  $("date").textContent = [two(now.getDate()), two(now.getMonth() + 1), now.getFullYear()].join("/");
-  setTimeout(tick, 1000 - now.getMilliseconds());
+  const { hours, seconds, date, weekday } = view.clock;
+  const hour = hours === 12 ? String(now.getHours() % 12 || 12) : two(now.getHours());
+  $("time").textContent = [hour, two(now.getMinutes()), ...(seconds ? [two(now.getSeconds())] : [])].join(":");
+  $("day-half").textContent = hours === 12 ? (now.getHours() < 12 ? "AM" : "PM") : "";
+  $("date").hidden = date === "none";
+  const dayName = weekday ? `${new Intl.DateTimeFormat(strings.locale, { weekday: "long" }).format(now)}, ` : "";
+  $("date").textContent = dayName + formatDate(now, date);
+}
+
+function tick() {
+  drawClock();
+  setTimeout(tick, 1000 - (Date.now() % 1000));
 }
 
 // Закладки
@@ -117,5 +173,11 @@ browserApi.onBookmarksChanged(() => {
   refreshTimer = setTimeout(showBookmarks, 200);
 });
 
+browserApi.onDataChanged((keys) => {
+  if (keys.includes("settings")) updateView();
+});
+
+applyView(view);
 tick();
 showBookmarks();
+updateView();

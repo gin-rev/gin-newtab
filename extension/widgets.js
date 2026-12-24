@@ -10,11 +10,10 @@ function el(tag, className, text) {
   return node;
 }
 
-const store = createSettingsStore(browserApi, browserApi.lock);
 const lastRun = {};
 
 // Показывает сохранённые данные сразу, а устаревшие обновляет в фоне.
-// Пустой id значит, что блок не настроен: прячем его.
+// Пустой id значит, что блок выключен или не настроен: прячем его и ничего не загружаем.
 // Возвращает, чем кончилось: off, fresh, updated, failed или stale.
 async function refresh({ cacheKey, id, maxAge, fetchData, show, section, problem }) {
   const run = (lastRun[cacheKey] ?? 0) + 1;
@@ -141,7 +140,8 @@ function showAgenda(events) {
     return;
   }
   const dayName = new Intl.DateTimeFormat(strings.locale, { weekday: "long", day: "numeric", month: "long" });
-  const clock = new Intl.DateTimeFormat(strings.locale, { hour: "2-digit", minute: "2-digit" });
+  const clock = new Intl.DateTimeFormat(strings.locale, timeOptions());
+  $("agenda").dataset.hours = view.clock.hours;
   const groups = Map.groupBy(upcoming, (e) => Math.max(startOfDay(e.start), today));
   $("agenda").replaceChildren(...[...groups].flatMap(([day, items]) => {
     const name = day === today ? strings.today : day === startOfDay(today, 1) ? strings.tomorrow : dayName.format(day);
@@ -165,10 +165,11 @@ function showAgenda(events) {
 async function updateWidgets({ force = false } = {}) {
   const { settings, secrets } = await store.load();
   const { place } = settings.weather;
+  const isOn = (block) => !settings.hidden.includes(block);
   const [weather, calendar] = await Promise.all([
     refresh({
       cacheKey: "weatherCache",
-      id: settingsSchema.placeId(place),
+      id: isOn("weather") ? settingsSchema.placeId(place) : "",
       maxAge: force ? 0 : 20 * MINUTE,
       fetchData: () => fetchWeather(place),
       show: (data) => showWeather(place, data),
@@ -177,7 +178,7 @@ async function updateWidgets({ force = false } = {}) {
     }),
     refresh({
       cacheKey: "calendarCache",
-      id: secrets.calendarId,
+      id: isOn("agenda") ? secrets.calendarId : "",
       maxAge: force ? 0 : 10 * MINUTE,
       fetchData: () => fetchCalendar(secrets.calendarUrl),
       show: showAgenda,
